@@ -1114,10 +1114,11 @@ def checkTools(source):
 
 def checkPre(source):
     # Make sure that all temporary files are gone
-    for root, dirs, _ in walkLevel(gettempdir(), 0):
-        for tempdir in dirs:
-            if tempdir.startswith('KCC-'):
-                rmtree(os.path.join(root, tempdir), True)
+    # NOTE: This prevent running multiple kcc in parallel (so removed)
+    # for root, dirs, _ in walkLevel(gettempdir(), 0):
+    #     for tempdir in dirs:
+    #         if tempdir.startswith('KCC-'):
+    #             rmtree(os.path.join(root, tempdir), True)
     # Make sure that target directory is writable
     if os.path.isdir(source):
         src = os.path.abspath(os.path.join(source, '..'))
