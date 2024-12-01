@@ -31,7 +31,7 @@ class ComicArchive:
         self.filepath = filepath
         self.type = None
         if not os.path.isfile(self.filepath):
-            raise OSError('File not found.')
+            raise OSError(f'File not found {self.filepath}.')
         process = Popen('7z l -y -p1 "' + self.filepath + '"', stderr=STDOUT, stdout=PIPE, stdin=PIPE, shell=True)
         for line in process.stdout:
             if b'Type =' in line:
@@ -46,13 +46,13 @@ class ComicArchive:
                     print(self.type)
                     break
             if(self.type != 'RAR'):
-                raise OSError('Archive is corrupted or encrypted.')
+                raise OSError(f'Archive is corrupted or encrypted {self.filepath}.')
         elif self.type not in ['7Z', 'RAR', 'RAR5', 'ZIP']:
-            raise OSError('Unsupported archive format.')
+            raise OSError(f'Unsupported archive format {self.filepath}.')
 
     def extract(self, targetdir):
         if not os.path.isdir(targetdir):
-            raise OSError('Target directory don\'t exist.')
+            raise OSError(f'Target directory don\'t exist {targetdir}.')
         process = Popen('7z x -y -xr!__MACOSX -xr!.DS_Store -xr!thumbs.db -xr!Thumbs.db -o"' + targetdir + '" "' +
                         self.filepath + '"', stdout=PIPE, stderr=STDOUT, stdin=PIPE, shell=True)
         process.communicate()
@@ -61,7 +61,7 @@ class ComicArchive:
                     targetdir + '"', stdout=PIPE, stderr=STDOUT, stdin=PIPE, shell=True)
             process.communicate()
             if process.returncode != 0:
-                raise OSError('Failed to extract archive.')
+                raise OSError(f'Failed to extract archive {self.filepath}.')
         tdir = os.listdir(targetdir)
         if 'ComicInfo.xml' in tdir:
             tdir.remove('ComicInfo.xml')
@@ -78,14 +78,14 @@ class ComicArchive:
                         stdout=PIPE, stderr=STDOUT, stdin=PIPE, shell=True)
         process.communicate()
         if process.returncode != 0:
-            raise OSError('Failed to add the file.')
+            raise OSError(f'Failed to add the file {sourcefile}.')
 
     def extractMetadata(self):
         process = Popen('7z x -y -so "' + self.filepath + '" ComicInfo.xml',
                         stdout=PIPE, stderr=STDOUT, stdin=PIPE, shell=True)
         xml = process.communicate()
         if process.returncode != 0:
-            raise OSError('Failed to extract archive.')
+            raise OSError(f'Failed to extract archive {self.filepath}.')
         try:
             return parseString(xml[0])
         except ExpatError:

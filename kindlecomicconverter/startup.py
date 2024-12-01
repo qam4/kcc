@@ -18,11 +18,18 @@
 # PERFORMANCE OF THIS SOFTWARE.
 #
 
+import logging
 import os
 import sys
 from . import __version__
 from .shared import dependencyCheck
 
+logging.basicConfig(
+    level=logging.WARN,
+    format="%(asctime)s %(process)s %(levelname)s %(message)s",
+)
+
+logger = logging.getLogger(__name__)
 
 def start():
     dependencyCheck(3)
@@ -45,12 +52,12 @@ def start():
 def startC2E():
     dependencyCheck(2)
     from .comic2ebook import main
-    print('comic2ebook v' + __version__ + ' - Written by Ciro Mattia Gonano and Pawel Jastrzebski.')
+    logger.info('comic2ebook v' + __version__ + ' - Written by Ciro Mattia Gonano and Pawel Jastrzebski.')
     sys.exit(main(sys.argv[1:]))
 
 
 def startC2P():
     dependencyCheck(1)
     from .comic2panel import main
-    print('comic2panel v' + __version__ + ' - Written by Ciro Mattia Gonano and Pawel Jastrzebski.')
+    logger.info('comic2panel v' + __version__ + ' - Written by Ciro Mattia Gonano and Pawel Jastrzebski.')
     sys.exit(main(sys.argv[1:]))

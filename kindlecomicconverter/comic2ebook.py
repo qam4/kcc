@@ -18,6 +18,7 @@
 # PERFORMANCE OF THIS SOFTWARE.
 #
 
+import logging
 import os
 import sys
 from time import strftime, gmtime
@@ -50,6 +51,13 @@ from . import metadata
 from . import kindle
 from . import __version__
 
+logging.basicConfig(
+    level=logging.WARN,
+    format="%(asctime)s %(process)s %(levelname)s %(message)s",
+)
+
+logger = logging.getLogger(__name__)
+
 
 def main(argv=None):
     global options
@@ -63,14 +71,14 @@ def main(argv=None):
     else:
         sources = set(args)
     if len(sources) == 0:
-        print('No matching files found.')
+        logger.warning('No matching files found.')
         return 1
     for source in sources:
         source = source.rstrip('\\').rstrip('/')
         options = copy(optionstemplate)
         options = checkOptions(options)
         if len(sources) > 1:
-            print('Working on ' + source + '...')
+            logger.info('Working on ' + source + '...')
         makeBook(source)
     return 0
 
@@ -887,13 +895,13 @@ def detectCorruption(tmppath, orgpath):
             else:
                 os.remove(os.path.join(root, name))
     if alreadyProcessed:
-        print("WARNING: Source files are probably created by KCC. The second conversion will decrease quality.")
+        logger.warning("WARNING: Source files are probably created by KCC. The second conversion will decrease quality.")
         if GUI:
             GUI.addMessage.emit('Source files are probably created by KCC. The second conversion will decrease quality.'
                                 , 'warning', False)
             GUI.addMessage.emit('', '', False)
     if imageSmaller > imageNumber * 0.25 and not options.upscale and not options.stretch:
-        print("WARNING: More than 25% of images are smaller than target device resolution. "
+        logger.warning("WARNING: More than 25% of images are smaller than target device resolution. "
               "Consider enabling stretching or upscaling to improve readability.")
         if GUI:
             GUI.addMessage.emit('More than 25% of images are smaller than target device resolution.', 'warning', False)
@@ -1102,13 +1110,13 @@ def checkTools(source):
         process = Popen('7z', stdout=PIPE, stderr=STDOUT, stdin=PIPE, shell=True)
         process.communicate()
         if process.returncode != 0 and process.returncode != 7:
-            print('ERROR: 7z is missing!')
+            logger.error('ERROR: 7z is missing!')
             exit(1)
     if options.format == 'MOBI':
         kindleGenExitCode = Popen('kindlegen -locale en', stdout=PIPE, stderr=STDOUT, stdin=PIPE, shell=True)
         kindleGenExitCode.communicate()
         if kindleGenExitCode.returncode != 0:
-            print('ERROR: KindleGen is missing!')
+            logger.error('ERROR: KindleGen is missing!')
             exit(1)
 
 
@@ -1139,18 +1147,18 @@ def makeBook(source, qtgui=None):
     else:
         checkTools(source)
     checkPre(source)
-    print("Preparing source images...")
+    logger.info("Preparing source images...")
     path = getWorkFolder(source)
-    print("Checking images...")
+    logger.info("Checking images...")
     getComicInfo(os.path.join(path, "OEBPS", "Images"), source)
     detectCorruption(os.path.join(path, "OEBPS", "Images"), source)
     if options.webtoon:
         y = image.ProfileData.Profiles[options.profile][1][1]
         comic2panel.main(['-y ' + str(y), '-i', '-m', path], qtgui)
     if options.noprocessing:
-        print("Do not process image, ignore any profil or processing option")
+        logger.info("Do not process image, ignore any profil or processing option")
     else:
-        print("Processing images...")
+        logger.info("Processing images...")
         if GUI:
             GUI.progressBarTick.emit('Processing images')
         imgDirectoryProcessing(os.path.join(path, "OEBPS", "Images"))
@@ -1183,14 +1191,14 @@ def makeBook(source, qtgui=None):
             tomeNumber += 1
             options.title = options.baseTitle + ' [' + str(tomeNumber) + '/' + str(len(tomes)) + ']'
         if options.format == 'CBZ':
-            print("Creating CBZ file...")
+            logger.info("Creating CBZ file...")
             if len(tomes) > 1:
                 filepath.append(getOutputFilename(source, options.output, '.cbz', ' ' + str(tomeNumber)))
             else:
                 filepath.append(getOutputFilename(source, options.output, '.cbz', ''))
             makeZIP(tome + '_comic', os.path.join(tome, "OEBPS", "Images"))
         else:
-            print("Creating EPUB file...")
+            logger.info("Creating EPUB file...")
             buildEPUB(tome, chapterNames, tomeNumber)
             if len(tomes) > 1:
                 filepath.append(getOutputFilename(source, options.output, '.epub', ' ' + str(tomeNumber)))
@@ -1207,23 +1215,23 @@ def makeBook(source, qtgui=None):
         if GUI:
             GUI.progressBarTick.emit('tick')
     if not GUI and options.format == 'MOBI':
-        print("Creating MOBI files...")
+        logger.info("Creating MOBI files...")
         work = []
         for i in filepath:
             work.append([i])
         output = makeMOBI(work, GUI)
         for errors in output:
             if errors[0] != 0:
-                print('Error: KindleGen failed to create MOBI!')
-                print(errors)
+                logger.error('Error: KindleGen failed to create MOBI!')
+                logger.error(errors)
                 return filepath
         k = kindle.Kindle()
         if k.path and k.coverSupport:
-            print("Kindle detected. Uploading covers...")
+            logger.info("Kindle detected. Uploading covers...")
         for i in filepath:
             output = makeMOBIFix(i, options.covers[filepath.index(i)][1])
             if not output[0]:
-                print('Error: Failed to tweak KindleGen output!')
+                logger.error('Error: Failed to tweak KindleGen output!')
                 return filepath
             else:
                 os.remove(i.replace('.epub', '.mobi') + '_toclean')
